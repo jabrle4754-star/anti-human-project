@@ -6,4 +6,4 @@ pages_build_output_dir = "./public"
 [[d1_databases]]
 binding = "DB"
 database_name = "anti-human-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "5b249706-f844-4b1d-abc5-ef92954c785b"
