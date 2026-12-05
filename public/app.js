@@ -1,13 +1,193 @@
-const $=s=>document.querySelector(s);let images=[],collections=[],current=0,lang='en',token='',activeCollection='ALL';const device=localStorage.getItem('ahp_device')||crypto.randomUUID();localStorage.setItem('ahp_device',device);$('#year').textContent=new Date().getFullYear();
-const api=async(path,opts={})=>{const h=opts.headers||{};if(token)h.Authorization='Bearer '+token;opts.headers=h;const r=await fetch('/api/'+path,opts);const d=await r.json().catch(()=>({error:'Server error'}));if(!r.ok)throw Error(d.error||'Request failed');return d};
-async function load(){try{const d=await api('images');images=d.images||[];collections=d.collections||[];render();stats();}catch(e){console.error(e)}}function render(){const q=$('#search').value.toLowerCase();const list=images.filter(x=>(activeCollection==='ALL'||x.collection===activeCollection)&&(`${x.name} ${x.number} ${x.description||''}`).toLowerCase().includes(q));$('#total').textContent=list.length+' RECORDS';$('#gallery').innerHTML=list.length?list.map((x)=>`<article class="tile" data-id="${x.id}"><img loading="lazy" src="/media/${encodeURIComponent(x.key)}" alt="${esc(x.name)}"><div class="tile-info"><strong>${esc(x.name)}</strong><small>#${x.number} · ${esc(x.date||'UNDATED')}</small></div></article>`).join(''):'<div class="empty">NO RECORDS FOUND<br><small>THE ARCHIVE IS WAITING FOR ITS FIRST IMAGE.</small></div>';$('#collection-list').innerHTML=['ALL',...new Set(collections)].map(c=>`<button class="${activeCollection===c?'active':''}" data-col="${esc(c)}">${esc(c)}</button>`).join('');$('#gallery').querySelectorAll('.tile').forEach(el=>el.onclick=()=>openImage(el.dataset.id));$('#collection-list').querySelectorAll('button').forEach(b=>b.onclick=()=>{activeCollection=b.dataset.col;render()})}
-function stats(){const likes=images.reduce((n,x)=>n+(x.likes||0),0);$('#stat-images').textContent=images.length;$('#stat-likes').textContent=likes;api('visit',{method:'POST'}).then(d=>$('#stat-views').textContent=d.visits).catch(()=>{});}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function openImage(id){current=images.findIndex(x=>String(x.id)===String(id));showCurrent();$('#viewer').classList.remove('hidden');history.replaceState({},'', '?image='+id)}function showCurrent(){const x=images[current];if(!x)return;$('#view-img').src='/api/media/'+encodeURIComponent(x.key);$('#view-img').classList.remove('zoomed');$('#view-number').textContent='#'+x.number;$('#view-name').textContent=x.name;$('#view-desc').textContent=x.description||'';$('#view-date').textContent=x.date||'';$('#like-count').textContent=x.likes||0;}
-function closeViewer(){ $('#viewer').classList.add('hidden');history.replaceState({},'',location.pathname+location.hash)}$('#viewer-close').onclick=closeViewer;$('#prev').onclick=()=>{current=(current-1+images.length)%images.length;showCurrent()};$('#next').onclick=()=>{current=(current+1)%images.length;showCurrent()};$('#view-img').onclick=()=>$('#view-img').classList.toggle('zoomed');$('#search').oninput=render;
-$('#like').onclick=async()=>{const x=images[current];try{const d=await api('like',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:x.id,device})});x.likes=d.likes;$('#like-count').textContent=d.likes;stats()}catch(e){alert(e.message)}};$('#share').onclick=async()=>{const url=location.origin+'/?image='+images[current].id;try{await navigator.clipboard.writeText(url);$('#share').textContent='COPIED'}catch{prompt('Copy image link',url)}};
-$('#lang').onclick=()=>{lang=lang==='en'?'ar':'en';document.documentElement.dir=lang==='ar'?'rtl':'ltr';$('#lang').textContent=lang==='ar'?'English':'عربي';const labels=lang==='ar'?{home:'الرئيسية',latest:'الأحدث',collections:'المجموعات',about:'عن المشروع'}:{home:'HOME',latest:'LATEST',collections:'COLLECTIONS',about:'ABOUT'};document.querySelectorAll('[data-i]').forEach(a=>a.textContent=labels[a.dataset.i])};
-$('#admin-open').onclick=()=>{$('#admin').classList.remove('hidden');$('#admin-login').classList.remove('hidden');$('#admin-panel').classList.add('hidden')};$('#admin-close').onclick=()=>$('#admin').classList.add('hidden');$('#login').onclick=async()=>{try{const d=await api('login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#code').value})});token=d.token;$('#admin-login').classList.add('hidden');$('#admin-panel').classList.remove('hidden');adminLoad()}catch(e){$('#login-error').textContent='ACCESS DENIED'}};$('#logout').onclick=()=>{token='';$('#admin-panel').classList.add('hidden');$('#admin-login').classList.remove('hidden')};
-async function adminLoad(){const d=await api('admin');$('#admin-stats').textContent=`${d.images} IMAGES · ${d.likes} LIKES · ${d.visits} VISITS`;$('#admin-list').innerHTML=d.records.map(x=>`<div class="admin-row"><span>#${x.number} · ${esc(x.name)}</span><button data-del="${x.id}">DELETE</button></div>`).join('');$('#admin-list').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(confirm('Delete this image?')){await api('image/'+b.dataset.del,{method:'DELETE'});await load();adminLoad()}})}
-$('#upload-form').onsubmit=async e=>{e.preventDefault();const files=$('#files').files;if(!files.length)return;const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='UPLOADING...';try{for(const file of files){const fd=new FormData();fd.append('file',file);fd.append('collection',$('#upload-collection').value||'Uncategorized');await api('upload',{method:'POST',body:fd})}$('#files').value='';await load();await adminLoad();alert('UPLOAD COMPLETE')}catch(err){alert(err.message)}finally{btn.disabled=false;btn.textContent='UPLOAD SELECTED IMAGES'}};
-load().then(()=>{const id=new URLSearchParams(location.search).get('image');if(id&&images.some(x=>String(x.id)===id))openImage(id)});
+const $ = selector => document.querySelector(selector);
+let images = [], collections = [], current = 0, lang = "en", activeCollection = "ALL";
+const device = localStorage.getItem("ahp_device") || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+localStorage.setItem("ahp_device", device);
+$("#year").textContent = new Date().getFullYear();
+
+const api = async (path, options = {}) => {
+  const response = await fetch("/api/" + path, { credentials: "same-origin", ...options });
+  const data = await response.json().catch(() => ({ error: "Server returned an invalid response." }));
+  if (!response.ok) throw new Error(data.error || "Request failed (" + response.status + ")");
+  return data;
+};
+const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[char]));
+
+async function load() {
+  try {
+    const data = await api("images");
+    images = data.images || [];
+    collections = data.collections || [];
+    render();
+    updateStats();
+    const imageId = new URLSearchParams(location.search).get("image");
+    if (imageId) {
+      const found = images.findIndex(image => String(image.id) === imageId);
+      if (found >= 0) { current = found; showCurrent(); $("#viewer").classList.remove("hidden"); }
+    }
+  } catch (error) {
+    console.error(error);
+    $("#gallery").innerHTML = '<div class="empty">ARCHIVE TEMPORARILY UNAVAILABLE<small>' + esc(error.message) + '</small></div>';
+  }
+}
+function render() {
+  const query = $("#search").value.trim().toLowerCase();
+  const visible = images.filter(image =>
+    (activeCollection === "ALL" || image.collection === activeCollection) &&
+    (String(image.name + " " + image.number + " " + (image.description || "")).toLowerCase().includes(query))
+  );
+  $("#total").textContent = visible.length + " RECORDS";
+  $("#gallery").innerHTML = visible.length ? visible.map(image => {
+    const src = image.thumb || image.url;
+    return '<article class="tile" data-id="' + image.id + '">' +
+      '<img loading="lazy" src="' + esc(src) + '" alt="' + esc(image.name) + '">' +
+      '<div class="tile-info"><strong>' + esc(image.name) + '</strong>' +
+      '<small>#' + image.number + ' · ' + esc(image.date || "UNDATED") + '</small></div></article>';
+  }).join("") : '<div class="empty">NO RECORDS FOUND<small>THE ARCHIVE IS WAITING FOR ITS NEXT IMAGE.</small></div>';
+  $("#collection-list").innerHTML = ["ALL", ...new Set(collections)].map(collection =>
+    '<button type="button" class="' + (activeCollection === collection ? "active" : "") +
+    '" data-col="' + esc(collection) + '">' + esc(collection) + '</button>'
+  ).join("");
+  $("#gallery").querySelectorAll(".tile").forEach(tile => {
+    tile.addEventListener("click", () => openImage(tile.dataset.id));
+  });
+  $("#collection-list").querySelectorAll("[data-col]").forEach(button => {
+    button.addEventListener("click", () => { activeCollection = button.dataset.col; render(); });
+  });
+}
+function updateStats() {
+  $("#stat-images").textContent = images.length;
+  $("#stat-likes").textContent = images.reduce((total, image) => total + Number(image.likes || 0), 0);
+  api("visit", { method: "POST" }).then(data => $("#stat-views").textContent = data.visits).catch(console.error);
+}
+function openImage(id) {
+  current = images.findIndex(image => String(image.id) === String(id));
+  if (current < 0) return;
+  showCurrent();
+  $("#viewer").classList.remove("hidden");
+  history.replaceState({}, "", "?image=" + encodeURIComponent(id));
+}
+function showCurrent() {
+  const image = images[current];
+  if (!image) return;
+  $("#view-img").src = image.url || image.thumb;
+  $("#view-img").classList.remove("zoomed");
+  $("#view-img").alt = image.name || "";
+  $("#view-number").textContent = "#" + image.number;
+  $("#view-name").textContent = image.name || "";
+  $("#view-desc").textContent = image.description || "";
+  $("#view-date").textContent = image.date || "";
+  $("#like-count").textContent = image.likes || 0;
+}
+function closeViewer() {
+  $("#viewer").classList.add("hidden");
+  history.replaceState({}, "", location.pathname + location.hash);
+}
+$("#viewer-close").addEventListener("click", closeViewer);
+$("#prev").addEventListener("click", () => { if (images.length) { current = (current - 1 + images.length) % images.length; showCurrent(); } });
+$("#next").addEventListener("click", () => { if (images.length) { current = (current + 1) % images.length; showCurrent(); } });
+$("#view-img").addEventListener("click", () => $("#view-img").classList.toggle("zoomed"));
+$("#search").addEventListener("input", render);
+
+$("#like").addEventListener("click", async () => {
+  const image = images[current];
+  if (!image) return;
+  try {
+    const data = await api("like", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: image.id, device })
+    });
+    image.likes = data.likes;
+    $("#like-count").textContent = data.likes;
+    $("#stat-likes").textContent = images.reduce((total, item) => total + Number(item.likes || 0), 0);
+  } catch (error) { alert(error.message); }
+});
+$("#share").addEventListener("click", async () => {
+  const image = images[current];
+  if (!image) return;
+  const shareUrl = location.origin + "/?image=" + image.id;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    $("#share").textContent = "COPIED";
+    setTimeout(() => $("#share").textContent = "SHARE", 1600);
+  } catch { prompt("Copy image link", shareUrl); }
+});
+
+$("#lang").addEventListener("click", () => {
+  lang = lang === "en" ? "ar" : "en";
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = lang;
+  $("#lang").textContent = lang === "ar" ? "English" : "عربي";
+  const labels = lang === "ar"
+    ? { home:"الرئيسية", latest:"الأحدث", collections:"المجموعات", about:"عن المشروع" }
+    : { home:"HOME", latest:"LATEST", collections:"COLLECTIONS", about:"ABOUT" };
+  document.querySelectorAll("[data-i]").forEach(element => element.textContent = labels[element.dataset.i]);
+});
+
+$("#admin-open").addEventListener("click", () => {
+  $("#admin").classList.remove("hidden");
+  $("#admin-login").classList.remove("hidden");
+  $("#admin-panel").classList.add("hidden");
+  $("#login-error").textContent = "";
+});
+$("#admin-close").addEventListener("click", () => $("#admin").classList.add("hidden"));
+$("#login").addEventListener("click", async () => {
+  try {
+    await api("login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: $("#code").value })
+    });
+    $("#code").value = "";
+    $("#admin-login").classList.add("hidden");
+    $("#admin-panel").classList.remove("hidden");
+    await adminLoad();
+  } catch (error) { $("#login-error").textContent = "ACCESS DENIED"; }
+});
+$("#logout").addEventListener("click", () => {
+  $("#admin-panel").classList.add("hidden");
+  $("#admin-login").classList.remove("hidden");
+  $("#admin").classList.add("hidden");
+});
+async function adminLoad() {
+  const data = await api("admin");
+  $("#admin-stats").textContent = data.images + " IMAGES · " + data.likes + " LIKES · " + data.visits + " VISITS";
+  $("#admin-list").innerHTML = (data.records || []).map(image =>
+    '<div class="admin-row"><span>#' + image.number + ' · ' + esc(image.name) +
+    ' · ' + Number(image.likes || 0) + ' ♥</span><button type="button" data-del="' +
+    image.id + '">DELETE</button></div>'
+  ).join("");
+  $("#admin-list").querySelectorAll("[data-del]").forEach(button => {
+    button.addEventListener("click", async () => {
+      if (!confirm("Permanently delete this image?")) return;
+      try {
+        await api("image/" + button.dataset.del, { method: "DELETE" });
+        await load();
+        await adminLoad();
+      } catch (error) { alert(error.message); }
+    });
+  });
+}
+$("#upload-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const files = $("#files").files;
+  if (!files.length) return;
+  const button = event.currentTarget.querySelector("button[type=submit]");
+  button.disabled = true;
+  button.textContent = "UPLOADING...";
+  try {
+    for (const file of files) {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("collection", $("#upload-collection").value || "Uncategorized");
+      await api("upload", { method: "POST", body: form });
+    }
+    $("#files").value = "";
+    await load();
+    await adminLoad();
+    alert("UPLOAD COMPLETE");
+  } catch (error) { alert(error.message); }
+  finally { button.disabled = false; button.textContent = "UPLOAD SELECTED IMAGES"; }
+});
+
+load();
