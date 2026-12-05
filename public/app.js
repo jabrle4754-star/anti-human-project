@@ -144,7 +144,8 @@ $("#login").addEventListener("click", async () => {
     await adminLoad();
   } catch (error) { $("#login-error").textContent = "ACCESS DENIED"; }
 });
-$("#logout").addEventListener("click", () => {
+$("#logout").addEventListener("click", async () => {
+  try { await api("logout", { method: "POST" }); } catch (error) { console.error(error); }
   $("#admin-panel").classList.add("hidden");
   $("#admin-login").classList.remove("hidden");
   $("#admin").classList.add("hidden");
