@@ -1,47 +1,116 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080808">
-
-  <title>ANTI HUMAN PROJECT — Image Archive</title>
-
-  <meta name="description" content="ANTI HUMAN PROJECT — An independent visual archive of photography, memories and underground art.">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="ANTI HUMAN PROJECT — An independent visual archive.">
+  <title>ANTI HUMAN PROJECT — Independent Visual Archive</title>
   <link rel="stylesheet" href="/style.css">
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23080808'/%3E%3Cpath d='M20 20H80V80H20Z M35 35V65H65V35Z' fill='none' stroke='%238b0000' stroke-width='5'/%3E%3C/svg%3E">
-
+  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 </head>
-
 <body>
-
-  <div id="app">
-
-    <main class="loading-screen">
-      <div class="loading-mark">AHP</div>
-      <h1>ANTI HUMAN PROJECT</h1>
-      <p>INDEPENDENT VISUAL ARCHIVE</p>
-      <div class="loading-line"></div>
-      <span>INITIALIZING ARCHIVE...</span>
-    </main>
-
-  </div>
-
-  <noscript>
-    <div style="background:#080808;color:#fff;padding:30px;text-align:center">
-      JavaScript is required to access this archive.
+  <header class="top">
+    <a class="wordmark" href="#home">AHP / ANTI HUMAN PROJECT<br><span>INDEPENDENT VISUAL ARCHIVE</span></a>
+    <nav>
+      <a href="#home" data-i="home">HOME</a>
+      <a href="#latest" data-i="latest">LATEST</a>
+      <a href="#collections" data-i="collections">COLLECTIONS</a>
+      <a href="#about" data-i="about">ABOUT</a>
+    </nav>
+    <div>
+      <button class="textbtn" id="lang" type="button">عربي</button>
+      <button class="textbtn" id="admin-open" type="button">[ ADMIN ]</button>
     </div>
-  </noscript>
+  </header>
 
+  <main id="home">
+    <section class="hero">
+      <span class="eyebrow">ARCHIVE NO. 001 — EST. 2026</span>
+      <h1>ANTI HUMAN<br><em>PROJECT</em></h1>
+      <div class="hero-bottom">
+        <span>AN INDEPENDENT VISUAL ARCHIVE</span>
+        <a href="#latest">ENTER THE ARCHIVE ↓</a>
+      </div>
+    </section>
+
+    <section id="latest">
+      <div class="toolbar">
+        <div><span class="eyebrow">RECENTLY RECORDED</span><h2>LATEST RECORDS</h2></div>
+        <div class="searchwrap">
+          <input id="search" type="search" placeholder="SEARCH BY NAME OR NUMBER..." autocomplete="off">
+          <span id="total">0 RECORDS</span>
+        </div>
+      </div>
+      <div id="gallery" class="gallery">
+        <div class="empty">INITIALIZING ARCHIVE...<small>PLEASE WAIT</small></div>
+      </div>
+    </section>
+
+    <section id="collections" class="collections">
+      <span class="eyebrow">INDEX / CLASSIFICATION</span>
+      <h2>COLLECTIONS</h2>
+      <div id="collection-list" class="collection-list"></div>
+    </section>
+
+    <section id="about" class="about">
+      <span class="eyebrow">STATEMENT / 001</span>
+      <h2>ABOUT THE PROJECT</h2>
+      <p>An independent visual archive. A collection of fragments, places, moments and things that refuse to disappear.</p>
+      <div class="stats">
+        <div><b id="stat-images">0</b>IMAGES</div>
+        <div><b id="stat-likes">0</b>LIKES</div>
+        <div><b id="stat-views">0</b>VISITS</div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>ANTI HUMAN PROJECT © <span id="year"></span></span><span>INDEPENDENT VISUAL ARCHIVE</span></footer>
+
+  <section id="viewer" class="viewer hidden" aria-label="Image viewer">
+    <button id="viewer-close" class="close" type="button" aria-label="Close">×</button>
+    <button id="prev" class="prev" type="button" aria-label="Previous image">‹</button>
+    <div class="view-content">
+      <img id="view-img" alt="">
+      <div class="view-meta">
+        <div><small id="view-number"></small><h2 id="view-name"></h2><p id="view-desc"></p><small id="view-date"></small></div>
+        <div class="view-actions">
+          <button id="like" type="button">♥ <span id="like-count">0</span></button>
+          <button id="share" type="button">SHARE</button>
+        </div>
+      </div>
+    </div>
+    <button id="next" class="next" type="button" aria-label="Next image">›</button>
+  </section>
+
+  <section id="admin" class="modal hidden" aria-label="Admin panel">
+    <div class="modal-card">
+      <button id="admin-close" class="close" type="button" aria-label="Close">×</button>
+      <div id="admin-login">
+        <span class="eyebrow">RESTRICTED ACCESS</span>
+        <h2>ADMIN LOGIN</h2>
+        <input id="code" type="password" placeholder="ACCESS CODE" autocomplete="current-password">
+        <button id="login" class="redbtn" type="button">ENTER</button>
+        <p id="login-error" class="error"></p>
+      </div>
+      <div id="admin-panel" class="hidden">
+        <span class="eyebrow">CONTROL ROOM</span>
+        <h2>ARCHIVE MANAGEMENT</h2>
+        <p id="admin-stats" class="admin-stats"></p>
+        <form id="upload-form">
+          <label>SELECT IMAGES (MAX 10 MB EACH)<input id="files" type="file" accept="image/*" multiple></label>
+          <label>COLLECTION<input id="upload-collection" type="text" placeholder="Uncategorized"></label>
+          <button class="redbtn" type="submit">UPLOAD SELECTED IMAGES</button>
+        </form>
+        <div id="admin-list"></div>
+        <button id="logout" class="textbtn" type="button">LOG OUT</button>
+      </div>
+    </div>
+  </section>
+
+  <noscript><div class="empty">JavaScript is required to access this archive.</div></noscript>
   <script src="/app.js" defer></script>
-
 </body>
 </html>
