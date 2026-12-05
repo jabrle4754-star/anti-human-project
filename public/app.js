@@ -192,3 +192,70 @@ $("#upload-form").addEventListener("submit", async event => {
 });
 
 load();
+
+
+// V2 entrance and complete interface language layer.
+const intro = $("#intro");
+if (intro) {
+  if (sessionStorage.getItem("ahp_entered") === "1") intro.classList.add("intro-leave");
+  $("#enter-archive").addEventListener("click", () => {
+    sessionStorage.setItem("ahp_entered", "1");
+    intro.classList.add("intro-leave");
+  });
+}
+const baseLangClick = $("#lang");
+baseLangClick.addEventListener("click", () => {
+  const ar = lang === "ar";
+  const t = ar ? {
+    brand:"أرشيف بصري مستقل", eyebrow:"الأرشيف رقم 001 — تأسس 2026",
+    heroSub:"أرشيف بصري مستقل", enter:"ادخل إلى الأرشيف ↓",
+    recent:"أضيفت مؤخراً", latest:"أحدث السجلات", search:"ابحث بالاسم أو الرقم...",
+    collections:"المجموعات", aboutTitle:"عن المشروع",
+    aboutText:"أرشيف بصري مستقل. مجموعة من الشذرات والأماكن واللحظات والأشياء التي ترفض الاختفاء.",
+    images:"الصور", likes:"الإعجابات", visits:"الزيارات",
+    statement:"بيان / 001", footer:"أرشيف بصري مستقل",
+    initializing:"جارٍ تهيئة الأرشيف...", wait:"يرجى الانتظار",
+    noRecords:"لا توجد نتائج", waiting:"الأرشيف ينتظر صورته القادمة.",
+    admin:"[ الإدارة ]", access:"دخول مقيّد", login:"تسجيل دخول الإدارة",
+    code:"رمز الدخول", loginBtn:"دخول", control:"غرفة التحكم",
+    management:"إدارة الأرشيف", selectImages:"اختر الصور (10 ميغابايت كحد أقصى لكل صورة)",
+    collection:"المجموعة", upload:"رفع الصور المحددة", logout:"تسجيل الخروج",
+    share:"مشاركة", copied:"تم النسخ", delete:"حذف"
+  } : {
+    brand:"INDEPENDENT VISUAL ARCHIVE", eyebrow:"ARCHIVE NO. 001 — EST. 2026",
+    heroSub:"AN INDEPENDENT VISUAL ARCHIVE", enter:"ENTER THE ARCHIVE ↓",
+    recent:"RECENTLY RECORDED", latest:"LATEST RECORDS", search:"SEARCH BY NAME OR NUMBER...",
+    collections:"COLLECTIONS", aboutTitle:"ABOUT THE PROJECT",
+    aboutText:"An independent visual archive. A collection of fragments, places, moments and things that refuse to disappear.",
+    images:"IMAGES", likes:"LIKES", visits:"VISITS",
+    statement:"STATEMENT / 001", footer:"INDEPENDENT VISUAL ARCHIVE",
+    initializing:"INITIALIZING ARCHIVE...", wait:"PLEASE WAIT",
+    noRecords:"NO RECORDS FOUND", waiting:"THE ARCHIVE IS WAITING FOR ITS NEXT IMAGE.",
+    admin:"[ ADMIN ]", access:"RESTRICTED ACCESS", login:"ADMIN LOGIN",
+    code:"ACCESS CODE", loginBtn:"ENTER", control:"CONTROL ROOM",
+    management:"ARCHIVE MANAGEMENT", selectImages:"SELECT IMAGES (MAX 10 MB EACH)",
+    collection:"COLLECTION", upload:"UPLOAD SELECTED IMAGES", logout:"LOG OUT",
+    share:"SHARE", copied:"COPIED", delete:"DELETE"
+  };
+  const set = (selector, value) => { const el=$(selector); if(el) el.textContent=value; };
+  set(".wordmark span",t.brand); set(".hero .eyebrow",t.eyebrow);
+  set(".hero-bottom span",t.heroSub); set(".hero-bottom a",t.enter);
+  set("#latest .eyebrow",t.recent); set("#latest h2",t.latest);
+  $("#search").placeholder=t.search; set("#collections h2",t.collections);
+  set("#about .eyebrow",t.statement); set("#about h2",t.aboutTitle);
+  set("#about > p",t.aboutText);
+  const statLabels=document.querySelectorAll(".stats > div");
+  if(statLabels.length===3) [t.images,t.likes,t.visits].forEach((v,i)=>{
+    const b=statLabels[i].querySelector("b"); statLabels[i].textContent="";
+    if(b) statLabels[i].append(b); statLabels[i].append(document.createTextNode(v));
+  });
+  set("footer span:last-child",t.footer); set("#admin-open",t.admin);
+  set("#admin-login .eyebrow",t.access); set("#admin-login h2",t.login);
+  $("#code").placeholder=t.code; set("#login",t.loginBtn);
+  set("#admin-panel .eyebrow",t.control); set("#admin-panel h2",t.management);
+  set("#upload-form label:first-child",t.selectImages);
+  set("#upload-form label:nth-child(2)",t.collection);
+  set("#upload-form button",t.upload); set("#logout",t.logout);
+  set("#share",t.share);
+  document.documentElement.dir=ar?"rtl":"ltr";
+});
