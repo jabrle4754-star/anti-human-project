@@ -253,8 +253,9 @@ baseLangClick.addEventListener("click", () => {
   set("#admin-login .eyebrow",t.access); set("#admin-login h2",t.login);
   $("#code").placeholder=t.code; set("#login",t.loginBtn);
   set("#admin-panel .eyebrow",t.control); set("#admin-panel h2",t.management);
-  set("#upload-form label:first-child",t.selectImages);
-  set("#upload-form label:nth-child(2)",t.collection);
+  const uploadLabels=document.querySelectorAll("#upload-form label");
+  if(uploadLabels[0] && uploadLabels[0].firstChild) uploadLabels[0].firstChild.nodeValue=t.selectImages;
+  if(uploadLabels[1] && uploadLabels[1].firstChild) uploadLabels[1].firstChild.nodeValue=t.collection;
   set("#upload-form button",t.upload); set("#logout",t.logout);
   set("#share",t.share);
   document.documentElement.dir=ar?"rtl":"ltr";
