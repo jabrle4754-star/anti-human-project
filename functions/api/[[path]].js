@@ -86,6 +86,10 @@ async function handle(request, env) {
     return json({ ok: true }, 200, { "Set-Cookie": cookie });
   }
 
+  if (method === "POST" && path === "logout") {
+    return json({ ok: true }, 200, { "Set-Cookie": "ahp_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0" });
+  }
+
   if (method === "GET" && path === "admin") {
     if (!(await isAdmin(request, env))) return json({ error: "Unauthorized." }, 401);
     const [counts, visits, records] = await Promise.all([
